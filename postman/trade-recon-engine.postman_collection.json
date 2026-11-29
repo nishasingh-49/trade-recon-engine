@@ -1,0 +1,358 @@
+{
+  "info": {
+    "name": "Trade Recon Engine",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "excId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 ok', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Ingest INTERNAL",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/trades/ingest",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "trades",
+            "ingest"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"source\": \"INTERNAL\",\n  \"batch_id\": \"pm-int-1\",\n  \"trades\": [\n    {\n      \"trade_ref\": \"PM1\",\n      \"symbol\": \"AAPL\",\n      \"side\": \"BUY\",\n      \"quantity\": \"100\",\n      \"price\": \"150.00\",\n      \"currency\": \"USD\",\n      \"trade_date\": \"2026-05-04\",\n      \"settle_date\": \"2026-05-06\"\n    },\n    {\n      \"trade_ref\": \"PM2\",\n      \"symbol\": \"AAPL\",\n      \"side\": \"BUY\",\n      \"quantity\": \"100\",\n      \"price\": \"150.00\",\n      \"currency\": \"USD\",\n      \"trade_date\": \"2026-05-04\",\n      \"settle_date\": \"2026-05-06\"\n    },\n    {\n      \"trade_ref\": \"PM3\",\n      \"symbol\": \"AAPL\",\n      \"side\": \"BUY\",\n      \"quantity\": \"100\",\n      \"price\": \"150.00\",\n      \"currency\": \"USD\",\n      \"trade_date\": \"2026-05-04\",\n      \"settle_date\": \"2026-05-06\"\n    }\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('ingest ok', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Ingest BROKER_A (with a bad row)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/trades/ingest",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "trades",
+            "ingest"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"source\": \"BROKER_A\",\n  \"batch_id\": \"pm-brk-1\",\n  \"trades\": [\n    {\n      \"trade_ref\": \"PM1\",\n      \"symbol\": \"AAPL\",\n      \"side\": \"BUY\",\n      \"quantity\": \"100\",\n      \"price\": \"150.00\",\n      \"currency\": \"USD\",\n      \"trade_date\": \"2026-05-04\",\n      \"settle_date\": \"2026-05-06\"\n    },\n    {\n      \"trade_ref\": \"PM2\",\n      \"symbol\": \"AAPL\",\n      \"side\": \"BUY\",\n      \"quantity\": \"100\",\n      \"price\": \"151.00\",\n      \"currency\": \"USD\",\n      \"trade_date\": \"2026-05-04\",\n      \"settle_date\": \"2026-05-06\"\n    },\n    {\n      \"trade_ref\": \"PM9\",\n      \"symbol\": \"AAPL\",\n      \"side\": \"BUY\",\n      \"quantity\": \"0\",\n      \"price\": \"150.00\",\n      \"currency\": \"USD\",\n      \"trade_date\": \"2026-05-04\",\n      \"settle_date\": \"2026-05-06\"\n    }\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const j = pm.response.json();",
+              "pm.test('bad row quarantined, batch survives', () => { pm.expect(j.inserted).to.eql(2); pm.expect(j.rejected).to.eql(1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Ingest again (idempotent)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/trades/ingest",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "trades",
+            "ingest"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"source\": \"INTERNAL\",\n  \"batch_id\": \"pm-int-2\",\n  \"trades\": [\n    {\n      \"trade_ref\": \"PM1\",\n      \"symbol\": \"AAPL\",\n      \"side\": \"BUY\",\n      \"quantity\": \"100\",\n      \"price\": \"150.00\",\n      \"currency\": \"USD\",\n      \"trade_date\": \"2026-05-04\",\n      \"settle_date\": \"2026-05-06\"\n    },\n    {\n      \"trade_ref\": \"PM2\",\n      \"symbol\": \"AAPL\",\n      \"side\": \"BUY\",\n      \"quantity\": \"100\",\n      \"price\": \"150.00\",\n      \"currency\": \"USD\",\n      \"trade_date\": \"2026-05-04\",\n      \"settle_date\": \"2026-05-06\"\n    },\n    {\n      \"trade_ref\": \"PM3\",\n      \"symbol\": \"AAPL\",\n      \"side\": \"BUY\",\n      \"quantity\": \"100\",\n      \"price\": \"150.00\",\n      \"currency\": \"USD\",\n      \"trade_date\": \"2026-05-04\",\n      \"settle_date\": \"2026-05-06\"\n    }\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('all duplicates', () => pm.expect(pm.response.json().duplicates).to.eql(3));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Run reconciliation",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/reconciliations",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "reconciliations"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"source_a\": \"INTERNAL\",\n  \"source_b\": \"BROKER_A\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.test('1 match', () => pm.expect(pm.response.json().matched).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. List open exceptions",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/exceptions?status=OPEN",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "exceptions?status=OPEN"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const l = pm.response.json();",
+              "pm.test('has exceptions', () => pm.expect(l.length).to.be.above(0));",
+              "pm.collectionVariables.set('excId', l[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Resolve exception (note required)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/exceptions/{{excId}}/transition",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "exceptions",
+            "{{excId}}",
+            "transition"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"to_status\": \"RESOLVED\",\n  \"actor\": \"postman\",\n  \"note\": \"verified with counterparty\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('resolved', () => pm.expect(pm.response.json().status).to.eql('RESOLVED'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Illegal transition -> 409",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/exceptions/{{excId}}/transition",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "exceptions",
+            "{{excId}}",
+            "transition"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"to_status\": \"OPEN\",\n  \"actor\": \"postman\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Metrics",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/metrics/summary",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "metrics",
+            "summary"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

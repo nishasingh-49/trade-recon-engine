@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: recon, POSTGRES_PASSWORD: recon, POSTGRES_DB: recon}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/initdb.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U recon -d recon"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://recon:recon@db:5432/recon
+    depends_on:
+      db: {condition: service_healthy}
+    ports: ["8000:8000"]
+
+  airflow:
+    image: apache/airflow:2.9.3
+    command: standalone
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://recon:recon@db:5432/airflow
+      RECON_API_URL: http://api:8000
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./data:/opt/airflow/data
+    depends_on:
+      db: {condition: service_healthy}
+      api: {condition: service_started}
+    ports: ["8080:8080"]
+
+volumes:
+  pgdata:
