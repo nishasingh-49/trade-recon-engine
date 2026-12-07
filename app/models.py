@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import (JSON, Date, DateTime, Float, ForeignKey, Index, Numeric,
-                        String, Text, UniqueConstraint)
+from sqlalchemy import JSON, Date, DateTime, Float, ForeignKey, Index, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -15,7 +14,7 @@ JsonType = JSON().with_variant(JSONB(), "postgresql")
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Trade(Base):
@@ -91,7 +90,7 @@ class ReconException(Base):
     due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     resolution_note: Mapped[str | None] = mapped_column(Text)
-    events: Mapped[list["ExceptionEvent"]] = relationship(
+    events: Mapped[list[ExceptionEvent]] = relationship(
         order_by="ExceptionEvent.id", cascade="all, delete-orphan")
 
 

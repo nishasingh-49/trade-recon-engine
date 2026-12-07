@@ -39,7 +39,7 @@ def transition(exc_id: int, body: TransitionIn, db: DB):
     try:
         apply_transition(db, ex, body.to_status.upper(), body.actor, body.note)
     except ValueError as e:
-        raise HTTPException(422, str(e))
+        raise HTTPException(422, str(e)) from e
     db.commit()
     return ex
 
